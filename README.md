@@ -1,79 +1,96 @@
 # VoiceTyper
 
-Windows 全域語音輸入工具。按住熱鍵說話，辨識完成的文字進入待貼佇列，之後在任何視窗（Discord、瀏覽器、編輯器等）按 F9 就貼到游標處。
+Windows 全域語音輸入工具。按住 F7 說話，每講完一句（停頓約 0.5 秒）就直接打進目前游標所在的地方，Discord、瀏覽器、編輯器、AI 對話框都能用。完全在本機執行，不上傳音訊。
 
 ## 功能
 
-- 按住熱鍵錄音，放開後在背景辨識，不搶焦點、不會打斷你手上的事
-- 待貼佇列：可以連錄好幾筆，之後到各自要貼的地方一筆一筆按 F9 貼出去
-- 完成時跳系統通知，系統匣圖示顯示還有幾筆待貼，右鍵可挑某一筆或清空
-- 雙模型：F7 精準模式（medium）、F8 快速模式（small）
-- 自動偵測中英文，遇到日韓文自動強制切換中文重辨識
+- 即時：一邊講一邊出字，不用等放開按鍵；有 NVIDIA 顯示卡時每句約 0.2 秒辨識完
+- 用剪貼簿貼上，但貼完會還原你原本複製的內容（文字、圖片都會還原），也不會進 Win+V 剪貼簿歷史
+- 輸出自動轉成台灣繁體（OpenCC s2twp），中英夾雜時英文保持英文
+- 有 GPU 用 GPU（large-v3-turbo），沒有就自動改用 CPU（small）
+- F7 會被程式攔截，不會傳給前景程式
 - 系統匣常駐，右鍵結束
 
 ## 安裝
 
-**1. 安裝套件**
+需要 Python 3.10 以上（建議 3.12）。在專案資料夾執行：
 
 ```
-pip install faster-whisper sounddevice numpy keyboard pyperclip pystray Pillow
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install faster-whisper sounddevice numpy keyboard pystray Pillow opencc-python-reimplemented
 ```
 
-**2. 首次啟動會自動下載模型**（需要網路）
+有 NVIDIA 顯示卡要用 GPU 時，再裝 CUDA 函式庫：
 
-| 模型 | 大小 | 速度 | 準確度 |
-|------|------|------|--------|
-| small | ~466 MB | 快 | 一般 |
-| medium | ~769 MB | 慢 | 高 |
+```
+.venv\Scripts\python.exe -m pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
+```
 
-模型會快取在 `%USERPROFILE%\.cache\huggingface\hub\`，之後離線也能用。
+首次啟動會自動下載模型，之後離線也能用。模型快取在 `%USERPROFILE%\.cache\huggingface\hub\`。
+
+| 模型 | 大小 | 用在 |
+|------|------|------|
+| large-v3-turbo | 約 1.6 GB | GPU |
+| small | 約 466 MB | CPU 備援 |
 
 ## 啟動
 
-雙擊 `啟動語音輸入.vbs`（背景執行，不會有視窗跳出）
+雙擊 `啟動語音輸入.vbs`（背景執行，不會跳視窗）。系統匣圖示從灰色變綠色就可以用了。
 
 ## 使用
 
 | 動作 | 說明 |
 |------|------|
-| 按住 `F7` | 精準模式錄音（medium 模型） |
-| 按住 `F8` | 快速模式錄音（small 模型） |
-| 放開 | 背景辨識，完成後進入待貼佇列並跳通知 |
-| 按 `F9` | 把佇列中**最早**一筆貼到目前游標處 |
-| 系統匣右鍵 → 某一筆 | 只複製該筆到剪貼簿（自己 Ctrl+V），並移出佇列 |
-| 系統匣右鍵 → 清除佇列 | 丟掉所有待貼項目 |
+| 按住 `F7` 說話 | 每講完一句就打進游標處 |
+| 放開 `F7` | 最後一句處理完就停止 |
 | 系統匣右鍵 → 結束 | 關閉程式 |
 
-典型用法：在 A 視窗錄第一筆、跑去 B 視窗錄第二筆，回到 A 按 F9 貼第一筆，再回 B 按 F9 貼第二筆。
-
 系統匣圖示顏色：
+
+- 灰色：模型載入中
 - 綠色：待機
 - 紅色：錄音中
-- 藍色：辨識中
-- 右下角紅色數字：待貼筆數（滑鼠移上去也會顯示）
+- 藍色：放開後還在處理最後一句
+- 橘色：模型載入失敗（看 `voice_typer.log`）
 
 ## 設定
 
-編輯 `voice_typer.py` 開頭：
+編輯 `voice_typer.py`：
 
 ```python
-HOTKEY          = 'f7'      # 精準模式熱鍵
-HOTKEY_FAST     = 'f8'      # 快速模式熱鍵
-MODEL_SIZE      = 'medium'  # tiny / base / small / medium
-MODEL_SIZE_FAST = 'small'   # tiny / base / small / medium
-LANGUAGE        = None      # None=自動偵測；'zh'=純中文
-MIN_SECONDS     = 0.4       # 低於此秒數的錄音忽略
-
-AUTO_PASTE      = False     # True = 辨識完自動切回原視窗貼上（舊行為，不進佇列）
-HOTKEY_PASTE    = 'f9'      # 貼上佇列中最早一筆
-QUEUE_MAX       = 20        # 佇列上限，超過自動丟掉最舊一筆
+HOTKEY              = 'f7'
+MODEL_SIZE          = 'large-v3-turbo'  # GPU 用的模型
+CPU_MODEL_SIZE      = 'small'           # 退回 CPU 時用的模型
+DEVICE              = 'auto'            # 'auto' / 'cuda' / 'cpu'
+LANGUAGE            = 'zh'              # 固定中文；None = 自動偵測
+TRADITIONAL         = True              # 轉台灣繁體
+SILENCE_SECONDS     = 0.5               # 停頓多久算一句講完
+MAX_SEGMENT_SECONDS = 12.0              # 一直講不停時最長多久切一次
+MIN_SECONDS         = 0.3               # 太短的片段忽略
+SOUND               = True              # 開始 / 結束提示音
 ```
+
+## 測試
+
+`bench.py` 用 Windows 內建中文語音合成產生測試句，量辨識延遲和結果：
+
+```
+.venv\Scripts\python.exe bench.py
+.venv\Scripts\python.exe bench.py --device cpu
+```
+
+## 已知限制
+
+- 每句分開辨識，後面講的話不會回頭修正前面已經打出去的句子
+- 目標視窗如果是以系統管理員身分執行，一般權限的 VoiceTyper 無法貼進去
+- 其他程式同時大量使用 GPU 時，辨識會變慢
 
 ## 系統需求
 
 - Windows 10 / 11
 - Python 3.10+
 - 麥克風
+- 建議有 NVIDIA 顯示卡（CUDA 12）
 
 ## License
 

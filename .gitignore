@@ -22,6 +22,12 @@ build/
 .cache/
 
 # Python
+.venv/
 __pycache__/
 *.pyc
 *.pyo
+
+# 本機產物
+bench_audio/
+*.log
+CLAUDE.local.md
