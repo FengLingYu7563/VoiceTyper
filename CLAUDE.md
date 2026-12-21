@@ -44,6 +44,7 @@ Start-Process wscript.exe -ArgumentList "`"$PWD\啟動語音輸入.vbs`""
 - F7 用 keyboard suppress 攔截，不傳給前景程式
 - 自動測試通過：合成語音 5 句全切對、全部貼進獨立行程的測試視窗、剪貼簿還原、F7 注入測試、VBS 啟動
 - 本次改版已 commit 並推到 GitHub
+- 文件校對：README 補上檔案表、疑難排解、通知與幻聽過濾、Ctrl+V 限制；註解「打進」統一改「貼進」，已推到 GitHub
 
 ## 待辦事項
 1. 使用者用真麥克風實測，並在 Discord、Claude 桌面版試貼；依實際語速調 `SILENCE_SECONDS`
